@@ -946,13 +946,25 @@ function submitOrder(){
   }
 
   if(SHEET_ENDPOINT){
-    // Apps Script web apps accept simple POST; no-cors avoids CORS preflight issues.
-    var body=new URLSearchParams();
-    Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); });
-    fetch(SHEET_ENDPOINT,{ method:"POST", mode:"no-cors", body:body })
-      .then(done).catch(function(){ done(); });
+    // Send JSON in the exact shape the Google Apps Script expects.
+    // text/plain content-type keeps it a "simple" request (no CORS preflight).
+    var sheetData = {
+      order_id: "#BS-" + String(Date.now()).slice(-6),
+      name: (payload.firstName + " " + payload.lastName).trim(),
+      email: payload.email, phone: payload.phone,
+      address: payload.address, apartment: payload.apartment,
+      city: payload.city, zip: payload.zip, state: payload.state, country: payload.country,
+      payment_method: payload.payment, plan: payload.order, bottles: payload.bottles,
+      subtotal: payload.subtotal, discount: payload.discount, total: payload.total,
+      currency: "EUR", page: payload.page
+    };
+    fetch(SHEET_ENDPOINT, {
+      method:"POST", mode:"no-cors",
+      headers:{ "Content-Type":"text/plain;charset=utf-8" },
+      body: JSON.stringify(sheetData)
+    }).then(done).catch(function(){ done(); });
   } else {
-    console.log("[HERBALÉA TEST MODE] Order payload (set SHEET_ENDPOINT to send to Google Sheet):", payload);
+    console.log("[TEST MODE] Order payload (set SHEET_ENDPOINT to send to Google Sheet):", payload);
     setTimeout(done, 600);
   }
 }
