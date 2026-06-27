@@ -1211,12 +1211,12 @@
     // Go to checkout with the selected variant
     function goCheckout() {
       var v = selectedVariant();
-      var params = new URLSearchParams({
-        plan: v.getAttribute('data-name'),
-        price: v.getAttribute('data-price'),
-        bottles: v.getAttribute('data-bottles')
-      });
-      window.location.href = 'checkout.html?' + params.toString();
+      var bottles = v.getAttribute('data-bottles');
+      // map bottle count -> checkout package id (1 bottle=1, 3 bottles=2, 5 bottles=3)
+      var pkgMap = { '1': '1', '3': '2', '5': '3' };
+      var pkg = pkgMap[bottles] || '2';
+      try { localStorage.setItem('herbalea_cart', JSON.stringify([{ pkg: pkg, qty: 1 }])); } catch (e) {}
+      window.location.href = 'checkout.html';
     }
     addBtn.addEventListener('click', goCheckout);
     stickyAdd.addEventListener('click', goCheckout);

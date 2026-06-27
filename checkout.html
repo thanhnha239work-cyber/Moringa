@@ -1,653 +1,995 @@
 <!DOCTYPE html>
+<!--
+  ============================================================================
+  HERBALÉA — Checkout (image 5 style)
+  Payment: PAY NOW (5% voucher) + Cash on Delivery (COD)
+  On submit → sends customer + order to Google Sheet (Apps Script endpoint).
+  ⚠️ SET YOUR ENDPOINT BELOW:  var SHEET_ENDPOINT = "PASTE_WEB_APP_URL";
+     (Until set, the order is logged to console + shown as success — TEST MODE.)
+  ============================================================================
+-->
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Checkout — BaseState Moringa Capsules</title>
-  <meta name="description" content="Secure checkout for BaseState Moringa Capsules." />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Meta Pixel -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '28422684427327023');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=28422684427327023&ev=PageView&noscript=1"/></noscript>
+<!-- End Meta Pixel -->
+<title>Checkout — BaseState</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#1d1d1f; --green-d:#111113; --cream:#f6f6f5; --ink:#15151a;
+    --muted:#6a6a72; --line:#ececec; --gold:#bd8a3c;
+    --cta:#e0654a; --cta-d:#c5512f; --ok:#1d1d1f; --bg:#f4f4f3;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html {max-width:100%}
+  body {font-family:'Inter','Plus Jakarta Sans',system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;max-width:100%;overflow-x:clip}
+  img{max-width:100%;display:block}
+  a{color:var(--green)}
+  .top{background:#fff;border-bottom:1px solid var(--line);text-align:center;padding:16px}
+  .brand{font-weight:800;font-size:22px;letter-spacing:.5px;color:var(--green)}
+  .brand .leaf{color:var(--gold)}
+  .wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1.2fr 1fr;gap:0}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}}
+  .left{background:#fff;padding:28px 30px}
+  .right{background:#f7f7f6;border-left:1px solid var(--line)}
+  .right-inner{padding:28px 30px;position:sticky;top:20px}
+  @media(max-width:860px){.right{order:-1;border-left:none;border-bottom:1px solid var(--line)}.right-inner{position:static}}
 
-  <!-- Meta Pixel Code -->
-  <script>
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '28422684427327023');
-    fbq('track', 'PageView');
-    fbq('track', 'InitiateCheckout');
-  </script>
-  <noscript><img height="1" width="1" style="display:none"
-    src="https://www.facebook.com/tr?id=28422684427327023&ev=PageView&noscript=1" alt="" /></noscript>
-  <!-- End Meta Pixel Code -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg:        #f4efe4;
-      --bg-2:      #efe8d8;
-      --card:      #ffffff;
-      --ink:       #20271f;
-      --ink-soft:  #4a5448;
-      --muted:     #7a8275;
-      --green:     #2f5d3a;
-      --green-dk:  #1d3b26;
-      --green-lt:  #e7efe3;
-      --sage:      #8aa37e;
-      --line:      #e3dccb;
-      --gold:      #d99a2b;
-      --err:       #c0654f;
-      --radius:    14px;
-      --radius-lg: 22px;
-      --shadow:    0 8px 30px rgba(32,39,31,.08);
-      --maxw:      1100px;
-      --sans:      'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      --serif:     'Fraunces', Georgia, 'Times New Roman', serif;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--sans); color: var(--ink); background: var(--bg); line-height: 1.6; -webkit-font-smoothing: antialiased; }
-    img { max-width: 100%; display: block; }
-    a { color: inherit; text-decoration: none; }
-    /* Thin scrollbars everywhere */
-    * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--sage); }
-    h1, h2, h3 { font-family: var(--serif); font-weight: 600; letter-spacing: -.01em; }
+  .express{text-align:center;color:var(--muted);font-size:13px;margin-bottom:10px}
+  .exrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:8px}
+  .exbtn{border-radius:8px;height:46px;display:flex;align-items:center;justify-content:center;
+    border:none;cursor:pointer;transition:filter .15s,transform .08s}
+  .exbtn:hover{filter:brightness(1.05)}
+  .exbtn:active{transform:scale(.98)}
+  .ex-shop{background:#5a31f4}.ex-pp{background:#ffc439}.ex-gp{background:#000}
+  /* shop pay wordmark */
+  .wm-shop{color:#fff;font-weight:800;font-size:20px;letter-spacing:-.6px;line-height:1;
+    font-family:'Plus Jakarta Sans','Inter',sans-serif}
+  /* paypal wordmark */
+  .wm-pp{font-style:italic;font-weight:800;font-size:18px;line-height:1;letter-spacing:-.2px;
+    font-family:Arial,Helvetica,sans-serif}
+  .wm-pp .p1{color:#003087}.wm-pp .p2{color:#009cde}
+  /* google pay */
+  .wm-gp{display:flex;align-items:center;gap:5px;line-height:1}
+  .wm-gp svg{width:19px;height:19px;display:block}
+  .wm-gp b{color:#fff;font-weight:500;font-size:18px;font-family:Arial,Helvetica,sans-serif;letter-spacing:.2px}
+  .ordiv{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px;margin:16px 0}
+  .ordiv::before,.ordiv::after{content:"";flex:1;height:1px;background:var(--line)}
 
-    /* Header */
-    .co-header { background: rgba(244,239,228,.9); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
-    .co-header .inner { max-width: var(--maxw); margin: 0 auto; padding: 16px 22px; display: flex; align-items: center; justify-content: space-between; }
-    .logo { font-family: var(--serif); font-weight: 600; font-size: 1.5rem; letter-spacing: .12em; text-transform: uppercase; color: var(--green-dk); }
-    .back { font-size: .88rem; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 6px; }
-    .back:hover { color: var(--green); }
-    .secure { font-size: .82rem; color: var(--green); font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+  h2.sec{font-size:17px;font-weight:700;margin:18px 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .field{margin-bottom:11px}
+  label.lab{font-size:12.5px;color:var(--muted);font-weight:600;display:block;margin-bottom:4px}
+  .inp{width:100%;border:1px solid #cfd6cb;border-radius:9px;padding:12px 13px;font-size:14.5px;
+    font-family:inherit;background:#fff;color:var(--ink);outline:none;transition:border-color .15s}
+  .inp:focus{border-color:var(--green)}
+  .inp.err{border-color:#d05b46;background:#fdf1ee}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:520px){.row3{grid-template-columns:1fr}}
+  select.inp{appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2 4l4 4 4-4' fill='none' stroke='%235f6b60' stroke-width='1.6'/></svg>");
+    background-repeat:no-repeat;background-position:right 13px center}
 
-    /* Layout */
-    .co-wrap { max-width: var(--maxw); margin: 0 auto; padding: 36px 22px 70px; display: grid; grid-template-columns: 1fr; gap: 30px; }
-    @media (min-width: 900px) { .co-wrap { grid-template-columns: 1.25fr .85fr; gap: 50px; align-items: start; } }
+  /* searchable country select */
+  .cselect{position:relative}
+  .cselect-trigger{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;
+    background:#fff;cursor:pointer;font-size:14.5px;color:var(--ink)}
+  .cselect-trigger .ph{color:#9aa0a6}
+  .cse-arrow{color:#8a8f94;font-size:12px;transition:transform .2s}
+  .cselect.open .cse-arrow{transform:rotate(180deg)}
+  .cselect-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;background:#fff;
+    border:1px solid #d4dad0;border-radius:10px;box-shadow:0 14px 40px rgba(20,20,28,.16);
+    padding:8px;display:none}
+  .cselect.open .cselect-menu{display:block}
+  .cselect-search{width:100%;border:1px solid #d4dad0;border-radius:8px;padding:10px 12px;font-size:14px;
+    font-family:inherit;outline:none;margin-bottom:6px}
+  .cselect-search:focus{border-color:var(--green)}
+  .cselect-list{max-height:240px;overflow-y:auto}
+  .cselect-list .copt{padding:10px 12px;font-size:14.5px;border-radius:7px;cursor:pointer;text-align:left}
+  .cselect-list .copt:hover,.cselect-list .copt.active{background:#f2f2f0}
+  .cselect-list .copt.top{font-weight:400}
+  .cselect-list .cdiv{height:1px;background:var(--line);margin:6px 4px}
+  .cselect-list .cnone{padding:12px;color:var(--muted);font-size:13px;text-align:center}
+  .cselect.err .cselect-trigger{border-color:#d05b46;background:#fdf1ee}
 
-    .co-title { font-size: 1.9rem; color: var(--green-dk); margin-bottom: 6px; }
-    .co-sub { color: var(--muted); margin-bottom: 26px; font-size: .95rem; }
+  /* payment methods */
+  .paylist{border:1px solid #cfd6cb;border-radius:10px;overflow:hidden;margin-top:6px}
+  .paymethod{border-bottom:1px solid #e3e8df}
+  .paymethod:last-child{border-bottom:none}
+  .pmhead{display:flex;align-items:center;gap:11px;padding:14px;cursor:pointer;background:#fff}
+  .pmhead .radio{width:19px;height:19px;border-radius:50%;border:2px solid #c2cabe;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:center}
+  .paymethod.sel .pmhead{background:#f5f5f4}
+  .paymethod.sel .radio{border-color:var(--green)}
+  .paymethod.sel .radio::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--green)}
+  .pm-title{font-weight:700;font-size:14.5px;flex:1}
+  .pm-badge{font-size:11px;font-weight:800;background:#fdeede;color:var(--cta-d);padding:3px 8px;border-radius:999px}
+  .pm-logos{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .pm-logos img{height:24px;width:auto;border-radius:4px;border:1px solid #ececec;background:#fff;display:block}
+  .pm-logos img.pad{height:24px;padding:5px 7px;object-fit:contain}
+  .pm-logos .lg{height:24px}
+  .lg{display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;
+    color:#fff;padding:0 8px;height:24px;border-radius:4px;letter-spacing:.2px;white-space:nowrap}
+  /* accepted-payments strip */
+  .pay-accept{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+  .pay-accept .lab2{font-size:11px;color:var(--muted);font-weight:600;text-align:center;margin-bottom:9px;
+    letter-spacing:.3px;text-transform:uppercase}
+  .pay-accept .logos{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center}
+  .pay-accept img{height:26px;width:auto;border:1px solid #eef1ec;border-radius:5px;background:#fff}
+  .pay-accept .lg{height:26px;font-size:10.5px}
+  .pmbody{padding:0 14px;max-height:0;overflow:hidden;transition:max-height .25s,padding .25s;background:#fafafa}
+  .paymethod.sel .pmbody{max-height:340px;padding:4px 14px 16px}
+  .pm-note{font-size:13px;color:var(--muted);background:#fff;border:1px dashed #cdd6c8;
+    border-radius:8px;padding:12px;margin-top:8px}
+  .cod-note{background:#fff7ec;border:1px dashed #e3c98a}
 
-    /* Form sections */
-    .fsection { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 26px 24px; box-shadow: var(--shadow); margin-bottom: 22px; }
-    .fsection h2 { font-size: 1.2rem; color: var(--green-dk); margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
-    .fsection .step { width: 26px; height: 26px; border-radius: 50%; background: var(--green); color: #fff; font-family: var(--sans); font-size: .85rem; font-weight: 700; display: grid; place-items: center; flex: none; }
-    .fsection .hint { color: var(--muted); font-size: .85rem; margin: 4px 0 18px 36px; }
+  .paybtn{width:100%;background:var(--cta);color:#fff;font-weight:800;font-size:16.5px;
+    padding:16px;border-radius:11px;margin-top:18px;border:none;cursor:pointer;transition:background .15s}
+  .paybtn:hover{background:var(--cta-d)}
+  .paybtn:disabled{opacity:.6;cursor:not-allowed}
+  .secure-line{text-align:center;font-size:12px;color:var(--muted);margin-top:12px}
 
-    .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: .82rem; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
-    .field input, .field select {
-      width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 13px 15px;
-      font-family: var(--sans); font-size: .95rem; background: #fff; color: var(--ink); transition: border-color .15s ease, box-shadow .15s ease;
-    }
-    .field input:focus, .field select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,93,58,.12); }
-    .field input.invalid, .field select.invalid { border-color: var(--err); box-shadow: 0 0 0 3px rgba(192,101,79,.12); }
-    .field .err { display: none; color: var(--err); font-size: .76rem; margin-top: 5px; }
-    .field input.invalid ~ .err, .field select.invalid ~ .err { display: block; }
-    .frow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    @media (max-width: 520px) { .frow { grid-template-columns: 1fr; } }
+  /* summary */
+  .sumitem{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+  .sumitem .ph{position:relative;width:56px;height:56px;flex:0 0 auto}
+  .sumitem .ph img{width:56px;height:56px;border-radius:9px;object-fit:cover;border:1px solid var(--line)}
+  .sumitem .qb{position:absolute;top:-7px;right:-7px;background:#7d8a7e;color:#fff;font-size:11px;
+    font-weight:800;width:21px;height:21px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .sumitem .nm{flex:1;font-size:13.5px;font-weight:600}
+  .sumitem .nm small{display:block;color:var(--muted);font-weight:500;font-size:12px}
+  .sumitem .pr{font-weight:700;font-size:13.5px}
+  .disc{display:flex;gap:8px;margin:14px 0}
+  .disc .inp{flex:1}
+  .disc button{background:#dfe6da;color:var(--ink);font-weight:700;border-radius:9px;padding:0 16px;border:none;cursor:pointer}
+  .totrow{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;color:var(--muted)}
+  .totrow.big{font-size:19px;font-weight:800;color:var(--ink);border-top:1px solid var(--line);margin-top:8px;padding-top:12px}
+  .totrow .save{color:var(--ok);font-weight:700}
+  .vbadge{background:#fdeede;color:var(--cta-d);font-size:12px;font-weight:700;padding:8px 11px;
+    border-radius:8px;margin:10px 0;display:none}
+  .vbadge.on{display:block}
+  .trustrow{display:flex;justify-content:space-around;gap:8px;margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+  .trustrow div{text-align:center;font-size:11px;color:var(--muted);font-weight:600}
+  .trustrow .ic{font-size:19px;display:block;margin-bottom:3px}
 
-    /* Payment methods */
-    .pay-list { display: grid; gap: 10px; }
-    .pay-group { font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 14px 0 2px; }
-    .pay-group:first-child { margin-top: 0; }
-    .pay-head .picon { width: 30px; height: 30px; border-radius: 7px; background: var(--green-lt); color: var(--green); display: grid; place-items: center; flex: none; }
-    .pay-head .brands span.pp { color: #fff; background: #003087; border-color: #003087; }
-    .pay-head .brands span.kl { color: #1a1a1a; background: #ffb3c7; border-color: #ffb3c7; }
-    .pay-head .brands span.muted2 { opacity: .7; }
-    .field .iban { text-transform: uppercase; letter-spacing: .04em; }
-    .pay-opt { border: 1.5px solid var(--line); border-radius: 12px; overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
-    .pay-opt.is-selected { border-color: var(--green); box-shadow: 0 0 0 3px rgba(47,93,58,.12); }
-    .pay-head { display: flex; align-items: center; gap: 12px; padding: 15px 16px; cursor: pointer; }
-    .pay-head .radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); flex: none; display: grid; place-items: center; }
-    .pay-opt.is-selected .radio { border-color: var(--green); }
-    .pay-opt.is-selected .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
-    .pay-head .pname { font-weight: 600; font-size: .95rem; flex: 1; }
-    .pay-head .brands { display: flex; gap: 6px; align-items: center; }
-    .pay-head .brands span { font-size: .62rem; font-weight: 700; letter-spacing: .04em; color: var(--ink-soft); background: var(--bg-2); border: 1px solid var(--line); border-radius: 5px; padding: 3px 6px; }
-    .pay-body { display: none; padding: 0 16px 18px; }
-    .pay-opt.is-selected .pay-body.has-body { display: block; }
-    .pay-msg { font-size: .85rem; color: var(--muted); padding: 0 16px 16px; display: none; }
-    .pay-opt.is-selected .pay-msg.show { display: block; }
+  /* success */
+  .overlay{position:fixed;inset:0;background:rgba(20,30,24,.55);display:none;align-items:center;
+    justify-content:center;z-index:100;padding:20px}
+  .overlay.on{display:flex}
+  .modal{background:#fff;border-radius:18px;max-width:420px;width:100%;padding:34px 28px;text-align:center}
+  .modal .ok{width:64px;height:64px;border-radius:50%;background:#f0f0ee;color:var(--ok);font-size:34px;
+    display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+  .modal h3{font-size:22px;margin-bottom:8px}
+  .modal p{color:var(--muted);font-size:14.5px;margin-bottom:8px}
+  .modal .ordbox{background:var(--cream);border-radius:10px;padding:14px;text-align:left;font-size:13px;margin:14px 0}
+  .modal .ordbox b{color:var(--ink)}
+  .modal button{background:var(--green);color:#fff;font-weight:700;border:none;border-radius:10px;
+    padding:13px 22px;font-size:15px;cursor:pointer;margin-top:6px}
+  .empty-cart{text-align:center;padding:60px 20px;color:var(--muted)}
+  .empty-cart a{display:inline-block;margin-top:14px;background:var(--green);color:#fff;padding:12px 22px;border-radius:10px;font-weight:700}
+  @keyframes spin { 100% { transform: rotate(360deg); } }
 
-    /* Order summary */
-    .summary { position: sticky; top: 90px; }
-    @media (max-width: 899px) { .summary { position: static; } }
-    .summary-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 26px 24px; box-shadow: var(--shadow); }
-    .summary-card h2 { font-size: 1.2rem; color: var(--green-dk); margin-bottom: 18px; }
-    .line-item { display: flex; gap: 14px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
-    .line-item .thumb { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; flex: none; border: 1px solid var(--line); position: relative; }
-    .line-item .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .line-item .qbadge { position: absolute; top: -8px; right: -8px; background: var(--green); color: #fff; font-size: .72rem; font-weight: 700; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; }
-    .line-item .li-name { font-weight: 600; font-size: .95rem; }
-    .line-item .li-sub { font-size: .8rem; color: var(--muted); }
-    .line-item .li-price { margin-left: auto; font-family: var(--serif); font-weight: 600; font-size: 1.1rem; color: var(--green-dk); }
-
-    .discount-row { display: flex; gap: 8px; margin-bottom: 18px; }
-    .discount-row input { flex: 1; border: 1.5px solid var(--line); border-radius: 10px; padding: 11px 14px; font-family: var(--sans); font-size: .9rem; }
-    .discount-row input:focus { outline: none; border-color: var(--green); }
-    .discount-row button { border: 1.5px solid var(--green); background: transparent; color: var(--green); border-radius: 10px; padding: 0 18px; font-weight: 600; font-size: .9rem; cursor: pointer; }
-    .discount-row button:hover { background: var(--green); color: #fff; }
-
-    .totals { display: grid; gap: 10px; font-size: .92rem; color: var(--ink-soft); }
-    .totals .row { display: flex; justify-content: space-between; }
-    .totals .row .free { color: var(--green); font-weight: 600; }
-    .totals .grand { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 14px; }
-    .totals .grand .lbl { font-family: var(--serif); font-size: 1.15rem; color: var(--green-dk); }
-    .totals .grand .amt { font-family: var(--serif); font-size: 1.6rem; font-weight: 600; color: var(--green-dk); }
-    .totals .grand .amt small { font-size: .8rem; color: var(--muted); font-weight: 500; }
-
-    .btn-pay {
-      width: 100%; margin-top: 22px; border: none; border-radius: 999px; padding: 17px; cursor: pointer;
-      font-family: var(--sans); font-weight: 700; font-size: 1.05rem; background: var(--green); color: #fff;
-      box-shadow: 0 8px 22px rgba(47,93,58,.28); transition: transform .15s ease, background .2s ease;
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    }
-    .btn-pay:hover { transform: translateY(-2px); background: var(--green-dk); }
-    .trust-mini { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 18px; font-size: .76rem; color: var(--muted); }
-    .trust-mini span { display: inline-flex; align-items: center; gap: 5px; }
-
-    /* Confirmation overlay */
-    .done { position: fixed; inset: 0; background: rgba(29,59,38,.55); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 100; padding: 22px; }
-    .done.show { display: flex; }
-    .done-card { background: #fff; border-radius: var(--radius-lg); max-width: 440px; width: 100%; padding: 40px 32px; text-align: center; box-shadow: 0 30px 70px rgba(0,0,0,.3); }
-    .done-card .check { width: 72px; height: 72px; border-radius: 50%; background: var(--green-lt); color: var(--green); display: grid; place-items: center; margin: 0 auto 20px; }
-    .done-card h2 { font-size: 1.6rem; color: var(--green-dk); margin-bottom: 10px; }
-    .done-card p { color: var(--ink-soft); font-size: .95rem; margin-bottom: 8px; }
-    .done-card .oid { font-weight: 700; color: var(--green); }
-    .done-card a { display: inline-block; margin-top: 22px; background: var(--green); color: #fff; border-radius: 999px; padding: 14px 30px; font-weight: 600; }
-    .done-card a:hover { background: var(--green-dk); }
-
-    /* ---------- Cross-device optimizations ---------- */
-    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-    body { overflow-x: hidden; }
-    img, svg { max-width: 100%; }
-    /* 16px inputs prevent iOS auto-zoom on focus */
-    .field input, .field select, .discount-row input { font-size: 16px; }
-
-    @media (max-width: 900px) {
-      .co-wrap { padding: 26px 16px 56px; gap: 26px; }
-      .summary { position: static; }
-    }
-    @media (max-width: 560px) {
-      .co-header .inner { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
-      .lang-switch { margin-left: auto !important; }
-      .co-title { font-size: 1.6rem; }
-      .fsection { padding: 20px 16px; }
-      .summary-card { padding: 22px 18px; }
-      .pay-head { padding: 14px 14px; }
-      .pay-head .brands { display: none; }   /* keep method rows clean on small screens */
-      .btn-pay { font-size: 1rem; padding: 16px; }
-      .trust-mini { gap: 10px; }
-    }
-  </style>
+  /* ---------- footer ---------- */
+  .site-foot{background:var(--green-d);color:#b9b9c0;margin-top:40px}
+  .site-foot-in{max-width:1180px;margin:0 auto;padding:34px 18px;display:flex;
+    align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap}
+  .site-foot .brand{color:#fff}.site-foot .brand .leaf{color:var(--gold)}
+  .site-foot-links{display:flex;gap:24px;flex-wrap:wrap}
+  .site-foot-links a{color:#b9b9c0;font-size:14px;transition:color .15s}
+  .site-foot-links a:hover{color:var(--gold)}
+  .site-foot .pay-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .site-foot .pay{height:24px;min-width:38px;padding:0 7px;border-radius:5px;background:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;
+    color:#1a1a1f;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  .site-foot .pay.visa{color:#1a1f71}.site-foot .pay.mc{color:#eb611c}
+  .site-foot .pay.amex{background:#1c64d4;color:#fff}.site-foot .pay.pp{color:#003087}
+  .site-foot .pay.gpay{color:#5f6368}.site-foot .pay.apay{background:#000;color:#fff}
+  .site-foot-copy{border-top:1px solid rgba(255,255,255,.09);color:#83838b;
+    text-align:center;padding:16px;font-size:12.5px}
+  .site-foot-disc{max-width:760px;margin:0 auto 14px;text-align:center;color:#83838b;
+    font-size:11.5px;line-height:1.55;padding:0 18px}
+  @media(max-width:680px){.site-foot-in{justify-content:center;text-align:center}}
+</style>
 </head>
 <body>
 
-  <header class="co-header">
-    <div class="inner">
-      <a class="back" href="index.html"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6" stroke-linecap="round" stroke-linejoin="round"/></svg> Back to store</a>
-      <a class="logo" href="index.html">BaseState</a>
-      <div class="lang-switch" style="margin-left:auto; margin-right:14px;"></div>
-      <span class="secure"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round"/></svg> Secure</span>
+<div class="top"><span class="brand"><span class="leaf">❦</span> BaseState</span></div>
+
+<div id="checkoutRoot"></div>
+
+<!-- success modal -->
+<div class="overlay" id="okOverlay">
+  <div class="modal">
+    <div class="ok">✓</div>
+    <h3 id="okTitle">Order received!</h3>
+    <p id="okMsg">Thank you. We'll contact you shortly to confirm your order.</p>
+    <div class="ordbox" id="okBox"></div>
+    <button id="okClose">Continue</button>
+  </div>
+</div>
+
+<!-- loading modal -->
+<div class="overlay" id="loadingOverlay">
+  <div class="modal">
+    <div class="spinner" style="margin: 0 auto 20px; width: 48px; height: 48px; border: 5px solid #f0f0ee; border-top-color: var(--cta); border-radius: 50%; animation: spin 1s linear infinite;"></div>
+    <h3 id="loadingTitle">Redirecting to checkout…</h3>
+    <p id="loadingMsg">Please wait a moment.</p>
+    <p id="loadingNote" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)">📞 Please note: we'll call you to confirm your payment.</p>
+  </div>
+</div>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site-foot">
+  <div class="site-foot-in">
+    <a class="brand" href="index.html"><span class="leaf">❦</span> BaseState</a>
+    <div class="site-foot-links">
+      <a href="refund-policy.html">Return &amp; Refund</a>
+      <a href="shipping-policy.html">Shipping</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="contact.html">Contact</a>
     </div>
-  </header>
-
-  <form class="co-wrap" id="checkoutForm" novalidate>
-    <!-- Left: details -->
-    <div>
-      <h1 class="co-title">Checkout</h1>
-      <p class="co-sub">Complete your order — it ships today if you order before 3pm.</p>
-
-      <!-- Contact -->
-      <div class="fsection">
-        <h2><span class="step">1</span> Contact</h2>
-        <p class="hint">We'll send your order confirmation and tracking here.</p>
-        <div class="field">
-          <label for="email">Email address</label>
-          <input type="email" id="email" name="email" placeholder="you@email.com" required />
-          <span class="err">Please enter a valid email.</span>
-        </div>
-        <div class="field">
-          <label for="phone">Phone (for delivery updates)</label>
-          <input type="tel" id="phone" name="phone" placeholder="+1 (555) 000-0000" required />
-          <span class="err">Please enter your phone number.</span>
-        </div>
-      </div>
-
-      <!-- Shipping -->
-      <div class="fsection">
-        <h2><span class="step">2</span> Shipping address</h2>
-        <p class="hint">Free shipping on every order.</p>
-        <div class="frow">
-          <div class="field">
-            <label for="fname">First name</label>
-            <input type="text" id="fname" name="fname" placeholder="Jane" required />
-            <span class="err">Required.</span>
-          </div>
-          <div class="field">
-            <label for="lname">Last name</label>
-            <input type="text" id="lname" name="lname" placeholder="Doe" required />
-            <span class="err">Required.</span>
-          </div>
-        </div>
-        <div class="field">
-          <label for="address">Address</label>
-          <input type="text" id="address" name="address" placeholder="123 Main St" required />
-          <span class="err">Please enter your address.</span>
-        </div>
-        <div class="field">
-          <label for="apt">Apartment, suite, etc. (optional)</label>
-          <input type="text" id="apt" name="apt" placeholder="Apt 4B" />
-        </div>
-        <div class="frow">
-          <div class="field">
-            <label for="city">City</label>
-            <input type="text" id="city" name="city" placeholder="New York" required />
-            <span class="err">Required.</span>
-          </div>
-          <div class="field">
-            <label for="zip">ZIP / Postal code</label>
-            <input type="text" id="zip" name="zip" placeholder="10001" required />
-            <span class="err">Required.</span>
-          </div>
-        </div>
-        <div class="frow">
-          <div class="field">
-            <label for="country">Country</label>
-            <select id="country" name="country" required>
-              <option value="">Select…</option>
-              <option value="IT">Italy</option>
-              <option value="ES" selected>Spain</option>
-              <option value="PH">Philippines</option>
-            </select>
-            <span class="err">Required.</span>
-          </div>
-          <div class="field">
-            <label for="state">State / Region</label>
-            <input type="text" id="state" name="state" placeholder="NY" required />
-            <span class="err">Required.</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Payment -->
-      <div class="fsection">
-        <h2><span class="step">3</span> Payment</h2>
-        <p class="hint">All transactions are secure and encrypted.</p>
-        <div class="pay-list" id="payList">
-
-          <!-- Bank transfer -->
-          <div class="pay-group">Bank transfer</div>
-
-          <div class="pay-opt" data-method="sepa">
-            <div class="pay-head">
-              <span class="picon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10 12 4l9 6M4 10v8m16-8v8M4 18h16M9 10v8m6-8v8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="radio"></span>
-              <span class="pname">SEPA Bank Transfer</span>
-              <span class="brands"><span>SEPA</span></span>
-            </div>
-            <div class="pay-msg">You'll get our bank details to complete the transfer after placing the order.</div>
-          </div>
-
-          <div class="pay-opt" data-method="bizum" data-countries="ES">
-            <div class="pay-head">
-              <span class="picon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/></svg></span>
-              <span class="radio"></span>
-              <span class="pname">Bizum — Instant bank transfer</span>
-              <span class="brands"><span>BIZUM</span></span>
-            </div>
-            <div class="pay-msg">Confirm the payment in your Bizum app after placing the order.</div>
-          </div>
-
-          <!-- Cards -->
-          <div class="pay-group">Credit / Debit card</div>
-
-          <div class="pay-opt is-selected" data-method="card">
-            <div class="pay-head">
-              <span class="picon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18" stroke-linecap="round"/></svg></span>
-              <span class="radio"></span>
-              <span class="pname">Credit / Debit Card</span>
-              <span class="brands"><span>VISA</span><span>MC</span><span>AMEX</span><span class="muted2">+4</span></span>
-            </div>
-            <div class="pay-msg show">Accepts Visa, Mastercard, American Express, Bancomat, Discover, JCB and UnionPay.</div>
-          </div>
-
-          <!-- Wallets -->
-          <div class="pay-group">Digital wallets</div>
-
-          <div class="pay-opt" data-method="paypal">
-            <div class="pay-head">
-              <span class="picon">P</span>
-              <span class="radio"></span>
-              <span class="pname">PayPal</span>
-              <span class="brands"><span class="pp">PayPal</span></span>
-            </div>
-            <div class="pay-msg">You'll be redirected to PayPal to complete your purchase securely.</div>
-          </div>
-
-          <div class="pay-opt" data-method="applepay">
-            <div class="pay-head">
-              <span class="picon">&#63743;</span>
-              <span class="radio"></span>
-              <span class="pname">Apple Pay</span>
-              <span class="brands"><span>&#63743; Pay</span></span>
-            </div>
-            <div class="pay-msg">Confirm with Face ID or Touch ID on your device after placing the order.</div>
-          </div>
-
-          <div class="pay-opt" data-method="googlepay">
-            <div class="pay-head">
-              <span class="picon">G</span>
-              <span class="radio"></span>
-              <span class="pname">Google Pay</span>
-              <span class="brands"><span>G Pay</span></span>
-            </div>
-            <div class="pay-msg">Complete your purchase with your saved Google Pay method.</div>
-          </div>
-
-          <div class="pay-opt" data-method="satispay" data-countries="IT">
-            <div class="pay-head">
-              <span class="picon">S</span>
-              <span class="radio"></span>
-              <span class="pname">Satispay</span>
-              <span class="brands"><span>SATISPAY</span></span>
-            </div>
-            <div class="pay-msg">Approve the payment in your Satispay app after placing the order.</div>
-          </div>
-
-          <div class="pay-opt" data-method="shoppay">
-            <div class="pay-head">
-              <span class="picon">&#9889;</span>
-              <span class="radio"></span>
-              <span class="pname">Shop Pay</span>
-              <span class="brands"><span>SHOP&nbsp;PAY</span></span>
-            </div>
-            <div class="pay-msg">Pay faster with your saved Shop Pay details.</div>
-          </div>
-
-          <div class="pay-opt" data-method="amazonpay">
-            <div class="pay-head">
-              <span class="picon">a</span>
-              <span class="radio"></span>
-              <span class="pname">Amazon Pay</span>
-              <span class="brands"><span>AMAZON&nbsp;PAY</span></span>
-            </div>
-            <div class="pay-msg">Use the payment and shipping info in your Amazon account.</div>
-          </div>
-
-          <!-- COD -->
-          <div class="pay-group">On delivery</div>
-
-          <div class="pay-opt" data-method="cod" data-countries="IT,ES,RO,GR,BG,HR,CY,PL,HU,SK,SI,PT,LT,LV,EE,PH">
-            <div class="pay-head">
-              <span class="picon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="2.5"/></svg></span>
-              <span class="radio"></span>
-              <span class="pname">Cash on Delivery</span>
-              <span class="brands"><span>COD</span></span>
-            </div>
-            <div class="pay-msg">Pay in cash when your order arrives. Available in select regions.</div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-
-    <!-- Right: summary -->
-    <aside class="summary">
-      <div class="summary-card">
-        <h2>Order summary</h2>
-        <div class="line-item">
-          <div class="thumb"><img src="image%20(1).jpg" alt="BaseState Moringa Capsules" /><span class="qbadge" id="sumQty">3</span></div>
-          <div>
-            <div class="li-name" id="sumName">Buy 2, Get 1 Free · 3 Bottles</div>
-            <div class="li-sub">BaseState Moringa Capsules · 1,200mg</div>
-          </div>
-          <div class="li-price" id="sumLinePrice">€49.90</div>
-        </div>
-
-        <div class="discount-row">
-          <input type="text" id="promo" placeholder="Discount code" />
-          <button type="button" id="applyPromo">Apply</button>
-        </div>
-
-        <div class="totals">
-          <div class="row"><span>Subtotal</span><span id="sumSubtotal">€49.90</span></div>
-          <div class="row" id="discountRow" style="display:none;"><span>Discount (<span id="promoLabel">SAVE10</span>)</span><span id="sumDiscount" class="free">−€0.00</span></div>
-          <div class="row"><span>Shipping</span><span class="free">FREE</span></div>
-          <div class="row"><span>Estimated tax</span><span id="sumTax">€0.00</span></div>
-          <div class="grand"><span class="lbl">Total</span><span class="amt"><small>EUR </small><span id="sumTotal">€49.90</span></span></div>
-        </div>
-
-        <button class="btn-pay" type="submit" id="placeOrder">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round"/></svg>
-          Pay <span id="payAmount">€49.90</span>
-        </button>
-
-        <div class="trust-mini">
-          <span>🔒 SSL secured</span>
-          <span>🚚 Free shipping</span>
-          <span>↩︎ 30-day guarantee</span>
-        </div>
-      </div>
-    </aside>
-  </form>
-
-  <!-- Confirmation -->
-  <div class="done" id="doneOverlay">
-    <div class="done-card">
-      <div class="check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <h2>Order confirmed!</h2>
-      <p>Thank you for your order. A confirmation has been sent to your email.</p>
-      <p>Order number: <span class="oid" id="orderId">#BS-000000</span></p>
-      <a href="index.html">Continue shopping</a>
+    <div class="pay-row" aria-label="Accepted payment methods">
+      <span class="pay visa">VISA</span>
+      <span class="pay mc">MC</span>
+      <span class="pay amex">AMEX</span>
+      <span class="pay pp">PayPal</span>
+      <span class="pay apay">Pay</span>
+      <span class="pay gpay">GPay</span>
     </div>
   </div>
+  <div class="site-foot-disc">Food supplement — not a medicine. These statements have not been evaluated by the EFSA or any national health authority and are not intended to diagnose, treat, cure or prevent any disease.</div>
+  <div class="site-foot-copy">© 2026 BaseState · Made for Europe</div>
+</footer>
 
-  <script src="i18n.js"></script>
-  <script>
-    var t = function (s) { return window.BS_I18N ? window.BS_I18N.t(s) : s; };
+<script>
+/* ====== ⚙️ CONFIG — paste your Google Apps Script Web App URL here ====== */
+var SHEET_ENDPOINT = "https://script.google.com/macros/s/AKfycbyTS6UUI5UZnxgP4x9fk4OOjEe_Bc68_ODUAkxMU35W4-I4iYnm1t1zBKo2W-US82rl/exec";
 
-    // ====== Google Sheet: paste your Apps Script Web App URL between the quotes ======
-    var SHEET_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyTS6UUI5UZnxgP4x9fk4OOjEe_Bc68_ODUAkxMU35W4-I4iYnm1t1zBKo2W-US82rl/exec';
-    function sendToSheet(data) {
-      if (!SHEET_ENDPOINT) return;            // not configured yet -> skip silently
-      try {
-        fetch(SHEET_ENDPOINT, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(data)
-        });
-      } catch (e) {}
-    }
+/* ====== shared catalog (keep in sync with index.html) ====== */
+var PRODUCT_IMG = "image%20(1).jpg";
+var PACKAGES = {
+  "1": { id:"1", bottles:1, price:39.90, was:0,      shipping:0, freeShip:true },
+  "2": { id:"2", bottles:3, price:49.90, was:119.70, shipping:0, freeShip:true },
+  "3": { id:"3", bottles:5, price:69.90, was:199.50, shipping:0, freeShip:true }
+};
 
-    // ---- Read selected plan from URL ----
-    var qs = new URLSearchParams(window.location.search);
-    var planName = qs.get('plan') || 'Buy 2, Get 1 Free · 3 Bottles';
-    var price = parseFloat(qs.get('price')) || 49.90;
-    var bottles = qs.get('bottles') || '3';
-    var TAX_RATE = 0.00; // no tax shown by default
+/* ====== payment logos (real SVGs + brand wordmark badges) ====== */
+function payImg(n,a){ return '<img src="images/pay/'+n+'.svg" alt="'+a+'">'; }
+var CARD_LOGOS =
+  payImg('visa','Visa')+payImg('mastercard','Mastercard')+payImg('amex','American Express')+
+  payImg('maestro','Maestro')+payImg('discover','Discover')+payImg('unionpay','UnionPay')+payImg('jcb','JCB');
+function payPad(n,a){ return '<img class="pad" src="images/pay/'+n+'.svg" alt="'+a+'">'; }
+var PAY_WALLETS =
+  payImg('paypal','PayPal')+
+  payPad('applepay','Apple Pay')+
+  payPad('googlepay','Google Pay')+
+  payPad('shopify','Shop Pay')+
+  payPad('klarna','Klarna');
+var EU_METHODS =
+  payPad('sepa','SEPA')+
+  '<span class="lg" style="background:#cc0066">iDEAL</span>'+
+  '<span class="lg" style="background:#0057b8">Bancontact</span>';
 
-    var promoApplied = 0; // discount amount
+/* ====== i18n (subset for checkout) ====== */
+var I18N = {
+  en:{ label:"EN", flag:"🇬🇧",
+    express:"Express checkout", or:"OR", contact:"Contact", email:"Email",
+    delivery:"Delivery", country:"Country / Region", country_select:"Select your country", country_search:"Search country…", city_select:"Select your city", city_search:"Search city", no_results:"No results", fname:"First name", lname:"Last name",
+    company:"Company (optional)", address:"Address", apt:"Apartment, suite, etc. (optional)",
+    city:"City", state:"Province / State", zip:"ZIP / Postal code", phone:"Phone",
+    payment:"Payment", pay_secure:"All transactions are secure and encrypted.", accepted:"We accept",
+    paynow:"Pay Now (Card / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"You'll be redirected to our secure payment page. Pay now and get an extra 10% off your order today. (Test mode — no real charge yet.)",
+    cod:"Cash on Delivery (COD)", cod_badge:"Pay at door",
+    cod_note:"Pay with cash when your order arrives. We'll call to confirm before shipping.",
+    place_paynow:"Pay Now", place_cod:"Place Order (COD)",
+    secure_line:"🔒 Secure & encrypted checkout · 30-day money-back guarantee",
+    summary:"Order Summary", disc_ph:"Discount code", apply:"Apply",
+    subtotal:"Subtotal", shipping:"Shipping", free:"FREE", paynow_disc:"Pay Now discount (10%)",
+    orig_price:"Original price", pkg_disc:"Package discount",
+    total:"Total", incl:"incl. VAT", voucher_on:"✓ 10% Pay Now voucher applied!",
+    bottles:"bottles", bottle:"bottle",
+    t_guar:"30-Day Guarantee", t_ship:"Free Shipping 50€+", t_sec:"Secure Payment",
+    ok_title_paynow:"Redirecting to payment…", ok_title_cod:"Order received!",
+    ok_msg_paynow:"Your details are saved. In live mode you'd now be sent to the payment gateway. (Test mode.)",
+    ok_msg_cod:"Thank you! We'll call you shortly to confirm your COD order.",
+    ord_label:"Order", name_label:"Name", phone_label:"Phone", pay_label:"Payment", total_label:"Total",
+    cont:"Continue", empty:"Your cart is empty.", shop:"← Back to shop",
+    err_required:"Please fill in all required fields.",
+    sending:"Sending…",
+    loading_title:"Redirecting to checkout…", loading_msg:"Please wait a moment.",
+    call_note:"📞 Please note: we'll call you to confirm your payment."
+  },
+  de:{ label:"DE", flag:"🇩🇪",
+    express:"Express-Checkout", or:"ODER", contact:"Kontakt", email:"E-Mail",
+    delivery:"Lieferung", country:"Land / Region", country_select:"Land auswählen", country_search:"Land suchen…", city_select:"Stadt auswählen", city_search:"Stadt suchen", no_results:"Keine Ergebnisse", fname:"Vorname", lname:"Nachname",
+    company:"Firma (optional)", address:"Adresse", apt:"Wohnung, Etage usw. (optional)",
+    city:"Stadt", state:"Bundesland", zip:"PLZ", phone:"Telefon",
+    payment:"Zahlung", pay_secure:"Alle Transaktionen sind sicher und verschlüsselt.", accepted:"Wir akzeptieren",
+    paynow:"Jetzt bezahlen (Karte / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Du wirst zu unserer sicheren Zahlungsseite weitergeleitet. Zahle jetzt und erhalte heute 10% extra Rabatt. (Testmodus — noch keine echte Abbuchung.)",
+    cod:"Nachnahme (COD)", cod_badge:"Zahlung bei Lieferung",
+    cod_note:"Zahle bar bei Lieferung. Wir rufen vor dem Versand zur Bestätigung an.",
+    place_paynow:"Jetzt bezahlen", place_cod:"Bestellung aufgeben (Nachnahme)",
+    secure_line:"🔒 Sicherer & verschlüsselter Checkout · 30 Tage Geld-zurück-Garantie",
+    summary:"Bestellübersicht", disc_ph:"Rabattcode", apply:"Anwenden",
+    subtotal:"Zwischensumme", shipping:"Versand", free:"GRATIS", paynow_disc:"Rabatt bei Sofortzahlung (10%)",
+    total:"Gesamt", incl:"inkl. MwSt.", voucher_on:"✓ 10% Sofortzahlungs-Gutschein angewendet!",
+    bottles:"Flaschen", bottle:"Flasche",
+    t_guar:"30 Tage Garantie", t_ship:"Gratisversand ab 50€", t_sec:"Sichere Zahlung",
+    ok_title_paynow:"Weiterleitung zur Zahlung…", ok_title_cod:"Bestellung erhalten!",
+    ok_msg_paynow:"Deine Daten sind gespeichert. Im Live-Modus würdest du nun zum Zahlungsanbieter geleitet. (Testmodus.)",
+    ok_msg_cod:"Danke! Wir rufen dich in Kürze an, um deine Nachnahme-Bestellung zu bestätigen.",
+    ord_label:"Bestellung", name_label:"Name", phone_label:"Telefon", pay_label:"Zahlung", total_label:"Gesamt",
+    cont:"Weiter", empty:"Dein Warenkorb ist leer.", shop:"← Zurück zum Shop",
+    err_required:"Bitte fülle alle Pflichtfelder aus.",
+    sending:"Senden…",
+    loading_title:"Weiterleitung zur Kasse…", loading_msg:"Bitte einen Moment Geduld.",
+    call_note:"📞 Hinweis: Wir rufen Sie an, um Ihre Zahlung zu bestätigen."
+  },
+  fr:{ label:"FR", flag:"🇫🇷",
+    express:"Paiement express", or:"OU", contact:"Contact", email:"E-mail",
+    delivery:"Livraison", country:"Pays / Région", country_select:"Sélectionnez votre pays", country_search:"Rechercher un pays…", city_select:"Sélectionnez votre ville", city_search:"Rechercher une ville", no_results:"Aucun résultat", fname:"Prénom", lname:"Nom",
+    company:"Société (facultatif)", address:"Adresse", apt:"Appartement, étage, etc. (facultatif)",
+    city:"Ville", state:"Région", zip:"Code postal", phone:"Téléphone",
+    payment:"Paiement", pay_secure:"Toutes les transactions sont sécurisées et chiffrées.", accepted:"Nous acceptons",
+    paynow:"Payer maintenant (Carte / En ligne)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Vous serez redirigé vers notre page de paiement sécurisée. Payez maintenant et obtenez 10% de réduction en plus aujourd'hui. (Mode test — aucun débit réel.)",
+    cod:"Paiement à la livraison (COD)", cod_badge:"Payez à la livraison",
+    cod_note:"Payez en espèces à la livraison. Nous appellerons pour confirmer avant l'expédition.",
+    place_paynow:"Payer maintenant", place_cod:"Commander (à la livraison)",
+    secure_line:"🔒 Paiement sécurisé et chiffré · Garantie 30 jours",
+    summary:"Récapitulatif", disc_ph:"Code de réduction", apply:"Appliquer",
+    subtotal:"Sous-total", shipping:"Livraison", free:"GRATUIT", paynow_disc:"Réduction paiement en ligne (10%)",
+    total:"Total", incl:"TVA incluse", voucher_on:"✓ Coupon 10% paiement en ligne appliqué !",
+    bottles:"flacons", bottle:"flacon",
+    t_guar:"Garantie 30 jours", t_ship:"Livraison gratuite dès 50€", t_sec:"Paiement sécurisé",
+    ok_title_paynow:"Redirection vers le paiement…", ok_title_cod:"Commande reçue !",
+    ok_msg_paynow:"Vos informations sont enregistrées. En mode réel, vous seriez maintenant envoyé vers la passerelle de paiement. (Mode test.)",
+    ok_msg_cod:"Merci ! Nous vous appellerons bientôt pour confirmer votre commande à la livraison.",
+    ord_label:"Commande", name_label:"Nom", phone_label:"Téléphone", pay_label:"Paiement", total_label:"Total",
+    cont:"Continuer", empty:"Votre panier est vide.", shop:"← Retour à la boutique",
+    err_required:"Veuillez remplir tous les champs obligatoires.",
+    sending:"Envoi…",
+    loading_title:"Redirection vers le paiement…", loading_msg:"Veuillez patienter un instant.",
+    call_note:"📞 Remarque : nous vous appellerons pour confirmer votre paiement."
+  },
+  pt:{ label:"PT", flag:"🇵🇹",
+    express:"Pagamento expresso", or:"OU", contact:"Contacto", email:"E-mail",
+    delivery:"Envio", country:"País / Região", country_select:"Selecione o seu país", country_search:"Procurar país…", city_select:"Selecione a cidade", city_search:"Procurar cidade", no_results:"Sem resultados", fname:"Nome", lname:"Apelido",
+    company:"Empresa (opcional)", address:"Morada", apt:"Apartamento, andar, etc. (opcional)",
+    city:"Cidade", state:"Distrito", zip:"Código postal", phone:"Telefone",
+    payment:"Pagamento", pay_secure:"Todas as transações são seguras e encriptadas.", accepted:"Aceitamos",
+    paynow:"Pagar Agora (Cartão / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Será redirecionado para a nossa página de pagamento segura. Pague agora e ganhe mais 10% de desconto hoje. (Modo de teste — sem cobrança real.)",
+    cod:"Pagamento na Entrega (COD)", cod_badge:"Pague à porta",
+    cod_note:"Pague em dinheiro quando a encomenda chegar. Ligamos para confirmar antes do envio.",
+    place_paynow:"Pagar Agora", place_cod:"Fazer Encomenda (na entrega)",
+    secure_line:"🔒 Checkout seguro e encriptado · Garantia de 30 dias",
+    summary:"Resumo da Encomenda", disc_ph:"Código de desconto", apply:"Aplicar",
+    subtotal:"Subtotal", shipping:"Envio", free:"GRÁTIS", paynow_disc:"Desconto Pagar Agora (10%)",
+    total:"Total", incl:"IVA incl.", voucher_on:"✓ Cupão 10% Pagar Agora aplicado!",
+    bottles:"frascos", bottle:"frasco",
+    t_guar:"Garantia 30 dias", t_ship:"Envio grátis acima de 50€", t_sec:"Pagamento seguro",
+    ok_title_paynow:"A redirecionar para o pagamento…", ok_title_cod:"Encomenda recebida!",
+    ok_msg_paynow:"Os seus dados estão guardados. No modo real, seria agora enviado para o gateway de pagamento. (Modo de teste.)",
+    ok_msg_cod:"Obrigado! Ligamos em breve para confirmar a sua encomenda à cobrança.",
+    ord_label:"Encomenda", name_label:"Nome", phone_label:"Telefone", pay_label:"Pagamento", total_label:"Total",
+    cont:"Continuar", empty:"O seu carrinho está vazio.", shop:"← Voltar à loja",
+    err_required:"Preencha todos os campos obrigatórios.",
+    sending:"A enviar…",
+    loading_title:"A redirecionar para o pagamento…", loading_msg:"Aguarde um momento, por favor.",
+    call_note:"📞 Nota: ligaremos para confirmar o seu pagamento."
+  },
+  nl:{ label:"NL", flag:"🇳🇱",
+    express:"Express afrekenen", or:"OF", contact:"Contact", email:"E-mail",
+    delivery:"Levering", country:"Land / Regio", country_select:"Selecteer je land", country_search:"Land zoeken…", city_select:"Selecteer je plaats", city_search:"Plaats zoeken", no_results:"Geen resultaten", fname:"Voornaam", lname:"Achternaam",
+    company:"Bedrijf (optioneel)", address:"Adres", apt:"Appartement, etage, enz. (optioneel)",
+    city:"Plaats", state:"Provincie", zip:"Postcode", phone:"Telefoon",
+    payment:"Betaling", pay_secure:"Alle transacties zijn veilig en versleuteld.", accepted:"Wij accepteren",
+    paynow:"Nu betalen (Kaart / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Je wordt doorgestuurd naar onze beveiligde betaalpagina. Betaal nu en krijg vandaag 10% extra korting. (Testmodus — nog geen echte afschrijving.)",
+    cod:"Betaling bij levering (COD)", cod_badge:"Betaal aan de deur",
+    cod_note:"Betaal contant wanneer je bestelling aankomt. We bellen ter bevestiging voor verzending.",
+    place_paynow:"Nu betalen", place_cod:"Bestelling plaatsen (COD)",
+    secure_line:"🔒 Veilig & versleuteld afrekenen · 30 dagen niet-goed-geld-terug",
+    summary:"Besteloverzicht", disc_ph:"Kortingscode", apply:"Toepassen",
+    subtotal:"Subtotaal", shipping:"Verzending", free:"GRATIS", paynow_disc:"Korting online betalen (10%)",
+    total:"Totaal", incl:"incl. btw", voucher_on:"✓ 10% online-betaalkortingsbon toegepast!",
+    bottles:"flessen", bottle:"fles",
+    t_guar:"30 dagen garantie", t_ship:"Gratis verzending vanaf 50€", t_sec:"Veilige betaling",
+    ok_title_paynow:"Doorsturen naar betaling…", ok_title_cod:"Bestelling ontvangen!",
+    ok_msg_paynow:"Je gegevens zijn opgeslagen. In de live-modus word je nu naar de betaalprovider gestuurd. (Testmodus.)",
+    ok_msg_cod:"Bedankt! We bellen je binnenkort om je COD-bestelling te bevestigen.",
+    ord_label:"Bestelling", name_label:"Naam", phone_label:"Telefoon", pay_label:"Betaling", total_label:"Totaal",
+    cont:"Doorgaan", empty:"Je winkelwagen is leeg.", shop:"← Terug naar de shop",
+    err_required:"Vul alle verplichte velden in.",
+    sending:"Verzenden…",
+    loading_title:"Doorsturen naar afrekenen…", loading_msg:"Een moment geduld alstublieft.",
+    call_note:"📞 Let op: we bellen u om uw betaling te bevestigen."
+  },
+  it:{ label:"IT", flag:"🇮🇹",
+    express:"Pagamento rapido", or:"OPPURE", contact:"Contatto", email:"Email",
+    delivery:"Spedizione", country:"Paese / Regione", country_select:"Seleziona il paese", country_search:"Cerca paese…", city_select:"Seleziona la città", city_search:"Cerca città", no_results:"Nessun risultato", fname:"Nome", lname:"Cognome",
+    company:"Azienda (facoltativo)", address:"Indirizzo", apt:"Interno, scala, ecc. (facoltativo)",
+    city:"Città", state:"Provincia", zip:"CAP", phone:"Telefono",
+    payment:"Pagamento", pay_secure:"Tutte le transazioni sono sicure e criptate.", accepted:"Accettiamo",
+    paynow:"Paga Ora (Carta / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Verrai reindirizzato alla nostra pagina di pagamento sicura. Paga ora e ottieni un 10% di sconto extra oggi. (Modalità test — nessun addebito reale.)",
+    cod:"Contrassegno (COD)", cod_badge:"Paghi alla consegna",
+    cod_note:"Paga in contanti alla consegna. Ti chiameremo per confermare prima della spedizione.",
+    place_paynow:"Paga Ora", place_cod:"Ordina (Contrassegno)",
+    secure_line:"🔒 Checkout sicuro e criptato · Garanzia 30 giorni",
+    summary:"Riepilogo Ordine", disc_ph:"Codice sconto", apply:"Applica",
+    subtotal:"Subtotale", shipping:"Spedizione", free:"GRATIS", paynow_disc:"Sconto Paga Ora (10%)",
+    total:"Totale", incl:"IVA inclusa", voucher_on:"✓ Voucher 10% Paga Ora applicato!",
+    bottles:"flaconi", bottle:"flacone",
+    t_guar:"Garanzia 30 giorni", t_ship:"Spedizione gratis 50€+", t_sec:"Pagamento sicuro",
+    ok_title_paynow:"Reindirizzamento al pagamento…", ok_title_cod:"Ordine ricevuto!",
+    ok_msg_paynow:"I tuoi dati sono salvati. In modalità live verresti ora inviato al gateway di pagamento. (Modalità test.)",
+    ok_msg_cod:"Grazie! Ti chiameremo a breve per confermare l'ordine in contrassegno.",
+    ord_label:"Ordine", name_label:"Nome", phone_label:"Telefono", pay_label:"Pagamento", total_label:"Totale",
+    cont:"Continua", empty:"Il carrello è vuoto.", shop:"← Torna al negozio",
+    err_required:"Compila tutti i campi obbligatori.",
+    sending:"Invio…",
+    loading_title:"Reindirizzamento al pagamento…", loading_msg:"Attendere un momento, per favore.",
+    call_note:"📞 Nota: ti chiameremo per confermare il pagamento."
+  },
+  es:{ label:"ES", flag:"🇪🇸",
+    express:"Pago exprés", or:"O", contact:"Contacto", email:"Email",
+    delivery:"Envío", country:"País / Región", country_select:"Selecciona tu país", country_search:"Buscar país…", city_select:"Selecciona tu ciudad", city_search:"Buscar ciudad", no_results:"Sin resultados", fname:"Nombre", lname:"Apellidos",
+    company:"Empresa (opcional)", address:"Dirección", apt:"Piso, puerta, etc. (opcional)",
+    city:"Ciudad", state:"Provincia", zip:"Código postal", phone:"Teléfono",
+    payment:"Pago", pay_secure:"Todas las transacciones son seguras y cifradas.", accepted:"Aceptamos",
+    paynow:"Pagar Ahora (Tarjeta / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Te redirigiremos a nuestra página de pago segura. Paga ahora y consigue un 10% de descuento extra hoy. (Modo de prueba — sin cargo real.)",
+    cod:"Contra reembolso (COD)", cod_badge:"Paga al recibir",
+    cod_note:"Paga en efectivo cuando llegue tu pedido. Te llamaremos para confirmar antes de enviarlo.",
+    place_paynow:"Pagar Ahora", place_cod:"Realizar Pedido (COD)",
+    secure_line:"🔒 Pago seguro y cifrado · Garantía de 30 días",
+    summary:"Resumen del Pedido", disc_ph:"Código de descuento", apply:"Aplicar",
+    subtotal:"Subtotal", shipping:"Envío", free:"GRATIS", paynow_disc:"Descuento Pagar Ahora (10%)",
+    total:"Total", incl:"IVA incl.", voucher_on:"✓ ¡Cupón 10% Pagar Ahora aplicado!",
+    bottles:"botes", bottle:"bote",
+    t_guar:"Garantía 30 días", t_ship:"Envío gratis 50€+", t_sec:"Pago seguro",
+    ok_title_paynow:"Redirigiendo al pago…", ok_title_cod:"¡Pedido recibido!",
+    ok_msg_paynow:"Tus datos están guardados. En modo real ahora irías a la pasarela de pago. (Modo de prueba.)",
+    ok_msg_cod:"¡Gracias! Te llamaremos en breve para confirmar tu pedido contra reembolso.",
+    ord_label:"Pedido", name_label:"Nombre", phone_label:"Teléfono", pay_label:"Pago", total_label:"Total",
+    cont:"Continuar", empty:"Tu carrito está vacío.", shop:"← Volver a la tienda",
+    err_required:"Rellena todos los campos obligatorios.",
+    sending:"Enviando…",
+    loading_title:"Redirigiendo al pago…", loading_msg:"Espera un momento, por favor.",
+    call_note:"📞 Nota: te llamaremos para confirmar tu pago."
+  },
+  fil:{ label:"FIL", flag:"🇵🇭",
+    express:"Express checkout", or:"O", contact:"Contact", email:"Email",
+    delivery:"Delivery", country:"Bansa / Rehiyon", country_select:"Piliin ang bansa", country_search:"Maghanap ng bansa…", city_select:"Piliin ang lungsod", city_search:"Maghanap ng lungsod", no_results:"Walang nahanap", fname:"Pangalan", lname:"Apelyido",
+    company:"Kumpanya (opsyonal)", address:"Address", apt:"Apartment, suite, atbp. (opsyonal)",
+    city:"Lungsod", state:"Probinsya", zip:"ZIP code", phone:"Telepono",
+    payment:"Bayad", pay_secure:"Lahat ng transaksyon ay secure at encrypted.", accepted:"Tinatanggap namin",
+    paynow:"Pay Now (Card / Online)", paynow_badge:"−10% EXTRA",
+    paynow_note:"Ire-redirect ka sa aming secure payment page. Magbayad ngayon at makakuha ng extra 10% off ngayong araw. (Test mode — walang totoong singil.)",
+    cod:"Cash on Delivery (COD)", cod_badge:"Bayad sa pintuan",
+    cod_note:"Magbayad ng cash pagdating ng order. Tatawagan ka namin para kumpirmahin bago ipadala.",
+    place_paynow:"Pay Now", place_cod:"I-place ang Order (COD)",
+    secure_line:"🔒 Secure at encrypted checkout · 30-araw na garantiya",
+    summary:"Buod ng Order", disc_ph:"Discount code", apply:"I-apply",
+    subtotal:"Subtotal", shipping:"Shipping", free:"LIBRE", paynow_disc:"Pay Now discount (10%)",
+    total:"Total", incl:"kasama ang VAT", voucher_on:"✓ Na-apply ang 10% Pay Now voucher!",
+    bottles:"bote", bottle:"bote",
+    t_guar:"90-Araw na Garantiya", t_ship:"Libreng shipping 50€+", t_sec:"Secure na Bayad",
+    ok_title_paynow:"Nire-redirect sa bayad…", ok_title_cod:"Natanggap ang order!",
+    ok_msg_paynow:"Naka-save ang iyong detalye. Sa live mode, ipapadala ka na ngayon sa payment gateway. (Test mode.)",
+    ok_msg_cod:"Salamat! Tatawagan ka namin para kumpirmahin ang iyong COD order.",
+    ord_label:"Order", name_label:"Pangalan", phone_label:"Telepono", pay_label:"Bayad", total_label:"Total",
+    cont:"Magpatuloy", empty:"Walang laman ang cart mo.", shop:"← Bumalik sa shop",
+    err_required:"Punan ang lahat ng kinakailangang field.",
+    sending:"Ipinapadala…",
+    loading_title:"Inire-redirect sa pagbabayad…", loading_msg:"Maghintay sandali.",
+    call_note:"📞 Paalala: tatawagan ka namin para kumpirmahin ang iyong bayad."
+  }
+};
 
-    function money(n) { return '€' + n.toFixed(2); }
+var COUNTRIES_TOP = ["Italy","Spain"];
+var COUNTRIES_ALL = [
+  "Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria",
+  "Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia",
+  "Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi","Cambodia","Cameroon","Canada",
+  "Cape Verde","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica","Croatia","Cuba",
+  "Cyprus","Czechia","Denmark","Djibouti","Dominica","Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea",
+  "Eritrea","Estonia","Eswatini","Ethiopia","Fiji","Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece",
+  "Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran",
+  "Iraq","Ireland","Israel","Italy","Ivory Coast","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati","Kosovo","Kuwait",
+  "Kyrgyzstan","Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg","Madagascar",
+  "Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova",
+  "Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru","Nepal","Netherlands","New Zealand",
+  "Nicaragua","Niger","Nigeria","North Macedonia","Norway","Oman","Pakistan","Palau","Palestine","Panama","Papua New Guinea",
+  "Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Romania","Russia","Rwanda","Saint Kitts and Nevis","Saint Lucia",
+  "Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Senegal","Serbia","Seychelles",
+  "Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain",
+  "Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria","Taiwan","Tajikistan","Tanzania","Thailand","Timor-Leste","Togo",
+  "Tonga","Trinidad and Tobago","Tunisia","Turkey","Turkmenistan","Tuvalu","Uganda","Ukraine","United Arab Emirates",
+  "United Kingdom","United States","Uruguay","Uzbekistan","Vanuatu","Vatican City","Venezuela","Vietnam","Yemen","Zambia","Zimbabwe"
+];
+// final list: priority markets first, divider, then the rest A→Z (no duplicates)
+var COUNTRIES = COUNTRIES_TOP.concat(COUNTRIES_ALL.filter(function(c){ return COUNTRIES_TOP.indexOf(c)===-1; }));
 
-    function render() {
-      document.getElementById('sumName').textContent = t(planName);
-      document.getElementById('sumQty').textContent = bottles;
-      document.getElementById('sumLinePrice').textContent = money(price);
-      document.getElementById('sumSubtotal').textContent = money(price);
+/* Major cities per EU country (searchable city dropdown). Non-EU countries fall back to a text field. */
+var CITIES = {
+  "Italy":["Rome","Milan","Naples","Turin","Palermo","Genoa","Bologna","Florence","Bari","Catania","Venice","Verona","Messina","Padua","Trieste","Brescia","Parma","Modena","Reggio Calabria","Cagliari"],
+  "Spain":["Madrid","Barcelona","Valencia","Seville","Zaragoza","Málaga","Murcia","Palma","Las Palmas","Bilbao","Alicante","Córdoba","Valladolid","Vigo","Granada","A Coruña","Santander","San Sebastián","Pamplona","Almería"],
+  "France":["Paris","Marseille","Lyon","Toulouse","Nice","Nantes","Montpellier","Strasbourg","Bordeaux","Lille","Rennes","Reims","Le Havre","Toulon","Grenoble","Dijon","Angers","Nîmes","Aix-en-Provence","Tours"],
+  "Germany":["Berlin","Hamburg","Munich","Cologne","Frankfurt","Stuttgart","Düsseldorf","Leipzig","Dortmund","Essen","Bremen","Dresden","Hanover","Nuremberg","Duisburg","Bonn","Münster","Mannheim","Karlsruhe","Wiesbaden"],
+  "Portugal":["Lisbon","Porto","Vila Nova de Gaia","Amadora","Braga","Coimbra","Funchal","Setúbal","Almada","Faro","Aveiro","Guimarães","Viseu","Leiria","Évora"],
+  "Netherlands":["Amsterdam","Rotterdam","The Hague","Utrecht","Eindhoven","Groningen","Tilburg","Almere","Breda","Nijmegen","Haarlem","Arnhem","Den Bosch","Maastricht","Leiden"],
+  "Belgium":["Brussels","Antwerp","Ghent","Charleroi","Liège","Bruges","Namur","Leuven","Mons","Mechelen","Aalst","Hasselt","Kortrijk","Ostend"],
+  "Austria":["Vienna","Graz","Linz","Salzburg","Innsbruck","Klagenfurt","Villach","Wels","Sankt Pölten","Dornbirn","Bregenz"],
+  "Ireland":["Dublin","Cork","Limerick","Galway","Waterford","Drogheda","Dundalk","Swords","Bray","Navan","Kilkenny"],
+  "Greece":["Athens","Thessaloniki","Patras","Piraeus","Larissa","Heraklion","Volos","Rhodes","Ioannina","Chania","Kavala"],
+  "Poland":["Warsaw","Kraków","Łódź","Wrocław","Poznań","Gdańsk","Szczecin","Bydgoszcz","Lublin","Katowice","Białystok","Gdynia","Częstochowa"],
+  "Czechia":["Prague","Brno","Ostrava","Plzeň","Liberec","Olomouc","Ústí nad Labem","Hradec Králové","Pardubice","České Budějovice"],
+  "Slovakia":["Bratislava","Košice","Prešov","Žilina","Nitra","Banská Bystrica","Trnava","Trenčín","Martin","Poprad"],
+  "Hungary":["Budapest","Debrecen","Szeged","Miskolc","Pécs","Győr","Nyíregyháza","Kecskemét","Székesfehérvár","Szombathely"],
+  "Romania":["Bucharest","Cluj-Napoca","Timișoara","Iași","Constanța","Craiova","Brașov","Galați","Ploiești","Oradea","Sibiu","Arad"],
+  "Bulgaria":["Sofia","Plovdiv","Varna","Burgas","Ruse","Stara Zagora","Pleven","Sliven","Dobrich","Shumen"],
+  "Croatia":["Zagreb","Split","Rijeka","Osijek","Zadar","Pula","Slavonski Brod","Karlovac","Varaždin","Dubrovnik"],
+  "Slovenia":["Ljubljana","Maribor","Celje","Kranj","Velenje","Koper","Novo Mesto","Ptuj","Nova Gorica"],
+  "Denmark":["Copenhagen","Aarhus","Odense","Aalborg","Esbjerg","Randers","Kolding","Horsens","Vejle","Roskilde"],
+  "Sweden":["Stockholm","Gothenburg","Malmö","Uppsala","Västerås","Örebro","Linköping","Helsingborg","Jönköping","Norrköping","Lund","Umeå"],
+  "Finland":["Helsinki","Espoo","Tampere","Vantaa","Oulu","Turku","Jyväskylä","Lahti","Kuopio","Pori"],
+  "Luxembourg":["Luxembourg City","Esch-sur-Alzette","Differdange","Dudelange","Ettelbruck","Diekirch"],
+  "Malta":["Valletta","Birkirkara","Mosta","Qormi","Żabbar","Sliema","San Ġwann","Naxxar"],
+  "Cyprus":["Nicosia","Limassol","Larnaca","Famagusta","Paphos","Kyrenia"],
+  "Estonia":["Tallinn","Tartu","Narva","Pärnu","Kohtla-Järve","Viljandi"],
+  "Latvia":["Riga","Daugavpils","Liepāja","Jelgava","Jūrmala","Ventspils"],
+  "Lithuania":["Vilnius","Kaunas","Klaipėda","Šiauliai","Panevėžys","Alytus"]
+};
 
-      var discounted = Math.max(0, price - promoApplied);
-      var tax = discounted * TAX_RATE;
-      var total = discounted + tax;
+var curLang = (function(){
+  var s=localStorage.getItem("herbalea_lang");
+  if(s && I18N[s]) return s;
+  // 1) Detect by visitor's REGION via timezone (Italy & Spain first)
+  try{
+    var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||"").toLowerCase();
+    if(tz==="europe/rome") return "it";
+    if(tz==="europe/madrid"||tz==="atlantic/canary"||tz==="africa/ceuta") return "es";
+  }catch(e){}
+  // 2) Fall back to browser language
+  var n=(navigator.language||"en").toLowerCase();
+  if(n.indexOf("it")===0)return "it";
+  if(n.indexOf("es")===0)return "es";
+  if(n.indexOf("de")===0)return "de";
+  if(n.indexOf("fr")===0)return "fr";
+  if(n.indexOf("pt")===0)return "pt";
+  if(n.indexOf("nl")===0)return "nl";
+  if(n.indexOf("fil")===0||n.indexOf("tl")===0)return "fil";
+  return "en";
+})();
 
-      var dRow = document.getElementById('discountRow');
-      if (promoApplied > 0) {
-        dRow.style.display = 'flex';
-        document.getElementById('sumDiscount').textContent = '−' + money(promoApplied);
-      } else {
-        dRow.style.display = 'none';
-      }
-      document.getElementById('sumTax').textContent = money(tax);
-      document.getElementById('sumTotal').textContent = money(total);
-      document.getElementById('payAmount').textContent = money(total);
+function getCart(){ try{ return JSON.parse(localStorage.getItem("herbalea_cart")||"[]"); }catch(e){ return []; } }
+var payMethod = "paynow";
 
-      // BNPL installment previews
-    }
-    render();
-    // Re-render translated dynamic strings when the language changes
-    if (window.BS_I18N) window.BS_I18N.onChange(render);
+function totals(){
+  var cart=getCart(), sub=0, ship=0, bottles=0, names=[], was=0;
+  cart.forEach(function(i){
+    var p=PACKAGES[i.pkg]; if(!p) return;
+    sub += p.price*i.qty;
+    was += (p.was || p.price)*i.qty;
+    if(!p.freeShip) ship += p.shipping*i.qty;
+    bottles += p.bottles*i.qty;
+    names.push((I18N[curLang]["p"]?"":"") + "x"+i.qty+" pkg"+p.id);
+  });
+  var disc = (payMethod==="paynow") ? +(sub*0.10).toFixed(2) : 0;
+  var pkgDisc = +(was - sub).toFixed(2);
+  var total = +(sub - disc + ship).toFixed(2);
+  return {cart:cart, sub:sub, ship:ship, disc:disc, total:total, bottles:bottles, was:was, pkgDisc:pkgDisc};
+}
 
-    // ---- Promo code (demo: SAVE10 = 10% off) ----
-    document.getElementById('applyPromo').addEventListener('click', function () {
-      var code = document.getElementById('promo').value.trim().toUpperCase();
-      if (code === 'SAVE10') {
-        promoApplied = price * 0.10;
-        document.getElementById('promoLabel').textContent = 'SAVE10';
-      } else if (code === 'WELCOME15') {
-        promoApplied = price * 0.15;
-        document.getElementById('promoLabel').textContent = 'WELCOME15';
-      } else {
-        promoApplied = 0;
-        alert(code ? t('Invalid discount code.') : t('Enter a discount code.'));
-      }
-      render();
+function money(n){ return (Math.round(n*100)/100).toFixed(2).replace(".",",")+"€"; }
+
+function render(){
+  var d=I18N[curLang], cart=getCart();
+  var root=document.getElementById("checkoutRoot");
+
+  if(cart.length===0){
+    root.innerHTML='<div class="empty-cart"><h2>'+d.empty+'</h2><a href="index.html">'+d.shop+'</a></div>';
+    return;
+  }
+
+  /* ----- order summary items ----- */
+  var sumHTML="";
+  cart.forEach(function(i){
+    var p=PACKAGES[i.pkg];
+    var nm = pkgName(p.id);
+    sumHTML += '<div class="sumitem">'+
+      '<div class="ph"><img src="'+PRODUCT_IMG+'"><span class="qb">'+i.qty+'</span></div>'+
+      '<div class="nm">'+nm+'<small>'+(p.bottles*i.qty)+' '+(p.bottles*i.qty>1?d.bottles:d.bottle)+'</small></div>'+
+      '<div class="pr">'+money(p.price*i.qty)+'</div></div>';
+  });
+
+  root.innerHTML =
+  '<div class="wrap">'+
+    '<div class="left">'+
+      '<div class="express">'+d.express+'</div>'+
+      '<div class="exrow">'+
+        '<button class="exbtn ex-shop" type="button" data-url="https://shop.app" data-name="Shop Pay"><span class="wm-shop">shop</span></button>'+
+        '<button class="exbtn ex-pp" type="button" data-url="https://www.paypal.com" data-name="PayPal"><span class="wm-pp"><span class="p1">Pay</span><span class="p2">Pal</span></span></button>'+
+        '<button class="exbtn ex-gp" type="button" data-url="https://pay.google.com" data-name="Google Pay"><span class="wm-gp">'+
+          '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>'+
+          '<b>Pay</b></span></button>'+
+      '</div>'+
+      '<div class="ordiv">'+d.or+'</div>'+
+
+      '<h2 class="sec">'+d.contact+'</h2>'+
+      '<div class="field"><input class="inp" id="f_email" type="email" placeholder="'+d.email+'"></div>'+
+
+      '<h2 class="sec">'+d.delivery+'</h2>'+
+      '<div class="field"><label class="lab">'+d.country+'</label>'+
+        '<div class="cselect" id="cselect">'+
+          '<button type="button" class="inp cselect-trigger" id="countryTrigger"><span id="countryLabel" class="ph">'+d.country_select+'</span><span class="cse-arrow">▾</span></button>'+
+          '<div class="cselect-menu" id="countryMenu">'+
+            '<input type="text" class="cselect-search" id="countrySearch" placeholder="'+d.country_search+'" autocomplete="off">'+
+            '<div class="cselect-list" id="countryList"></div>'+
+          '</div>'+
+          '<input type="hidden" id="f_country">'+
+        '</div>'+
+      '</div>'+
+      '<div class="row2">'+
+        '<div class="field"><input class="inp" id="f_fname" placeholder="'+d.fname+'"></div>'+
+        '<div class="field"><input class="inp" id="f_lname" placeholder="'+d.lname+'"></div>'+
+      '</div>'+
+      '<div class="field"><input class="inp" id="f_company" placeholder="'+d.company+'"></div>'+
+      '<div class="field"><input class="inp" id="f_address" placeholder="'+d.address+'"></div>'+
+      '<div class="field"><input class="inp" id="f_apt" placeholder="'+d.apt+'"></div>'+
+      '<div class="row3">'+
+        '<div class="field" id="cityField"><input class="inp" id="f_city" placeholder="'+d.city+'"></div>'+
+        '<div class="field"><input class="inp" id="f_state" placeholder="'+d.state+'"></div>'+
+        '<div class="field"><input class="inp" id="f_zip" placeholder="'+d.zip+'"></div>'+
+      '</div>'+
+      '<div class="field"><input class="inp" id="f_phone" placeholder="'+d.phone+'"></div>'+
+
+      '<h2 class="sec">'+d.payment+'</h2>'+
+      '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">'+d.pay_secure+'</div>'+
+      '<div class="paylist" id="paylist">'+
+
+        '<div class="paymethod sel" data-pm="paynow">'+
+          '<div class="pmhead">'+
+            '<span class="radio"></span>'+
+            '<span class="pm-title">'+d.paynow+'</span>'+
+            '<span class="pm-badge">'+d.paynow_badge+'</span>'+
+            '<span class="pm-logos">'+
+              '<img src="images/pay/visa.svg" alt="Visa">'+
+              '<img src="images/pay/mastercard.svg" alt="Mastercard">'+
+              '<img src="images/pay/amex.svg" alt="Amex">'+
+            '</span>'+
+          '</div>'+
+          '<div class="pmbody"><div class="pm-note">'+d.paynow_note+'</div></div>'+
+        '</div>'+
+
+        '<div class="paymethod" data-pm="cod">'+
+          '<div class="pmhead">'+
+            '<span class="radio"></span>'+
+            '<span class="pm-title">'+d.cod+'</span>'+
+            '<span class="pm-badge" style="background:#fff3e0;color:#b9791f">'+d.cod_badge+'</span>'+
+            '<span class="pm-logos"><span class="lg" style="background:#1d1d1f">💵 COD</span></span>'+
+          '</div>'+
+          '<div class="pmbody"><div class="pm-note cod-note">'+d.cod_note+'</div></div>'+
+        '</div>'+
+
+      '</div>'+
+
+      '<div class="pay-accept">'+
+        '<div class="lab2">'+d.accepted+'</div>'+
+        '<div class="logos">'+ CARD_LOGOS + PAY_WALLETS + EU_METHODS +'</div>'+
+      '</div>'+
+
+      '<button class="paybtn" id="placeBtn"></button>'+
+      '<div class="secure-line">'+d.secure_line+'</div>'+
+    '</div>'+
+
+    '<div class="right">'+
+      '<div class="right-inner">'+
+        '<h2 class="sec">'+d.summary+'</h2>'+
+        sumHTML+
+        '<div class="disc"><input class="inp" id="f_promo" placeholder="'+d.disc_ph+'"><button id="promoBtn">'+d.apply+'</button></div>'+
+        '<div class="vbadge" id="vbadge">'+d.voucher_on+'</div>'+
+        '<div id="totBox"></div>'+
+        '<div class="trustrow">'+
+          '<div><span class="ic">🛡️</span>'+d.t_guar+'</div>'+
+          '<div><span class="ic">🚚</span>'+d.t_ship+'</div>'+
+          '<div><span class="ic">🔒</span>'+d.t_sec+'</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+
+  /* payment method selection */
+  root.querySelectorAll(".paymethod").forEach(function(m){
+    m.querySelector(".pmhead").addEventListener("click", function(){
+      root.querySelectorAll(".paymethod").forEach(function(x){x.classList.remove("sel")});
+      m.classList.add("sel");
+      payMethod = m.getAttribute("data-pm");
+      renderTotals(); updateBtn();
     });
+  });
 
-    // ---- Payment method selection ----
-    var payOpts = document.querySelectorAll('#payList .pay-opt');
-    function selectMethod(opt) {
-      payOpts.forEach(function (o) {
-        o.classList.remove('is-selected');
-        var m = o.querySelector('.pay-msg'); if (m) m.classList.remove('show');
-      });
-      opt.classList.add('is-selected');
-      var msg = opt.querySelector('.pay-msg'); if (msg) msg.classList.add('show');
-    }
-    payOpts.forEach(function (opt) {
-      opt.querySelector('.pay-head').addEventListener('click', function () { selectMethod(opt); });
+  document.getElementById("promoBtn").addEventListener("click", function(){
+    showToastPromo();
+  });
+
+  document.getElementById("placeBtn").addEventListener("click", submitOrder);
+
+  // express checkout buttons → open provider link in a popup (TEST MODE — no real payment)
+  [].forEach.call(document.querySelectorAll(".exbtn"), function(b){
+    b.addEventListener("click", function(){
+      var url=b.getAttribute("data-url");
+      window.open(url, "herbalea_pay", "popup,width=480,height=720,noopener");
     });
+  });
 
-    // ---- Filter payment methods by selected country ----
-    var countrySel = document.getElementById('country');
-    var payList = document.getElementById('payList');
-    var payGroups = payList.querySelectorAll('.pay-group');
+  initCountryPicker();
+  renderTotals(); updateBtn();
+}
 
-    function optAllowed(opt, country) {
-      var list = opt.getAttribute('data-countries');
-      if (!list) return true;                 // no restriction = available everywhere
-      return list.split(',').indexOf(country) !== -1;
+/* ====== searchable country picker ====== */
+function initCountryPicker(){
+  var box=document.getElementById("cselect"),
+      trigger=document.getElementById("countryTrigger"),
+      label=document.getElementById("countryLabel"),
+      menu=document.getElementById("countryMenu"),
+      search=document.getElementById("countrySearch"),
+      list=document.getElementById("countryList"),
+      hidden=document.getElementById("f_country");
+  if(!box) return;
+  var d=I18N[curLang];
+
+  function buildList(filter){
+    filter=(filter||"").trim().toLowerCase();
+    var html="";
+    if(!filter){
+      COUNTRIES_TOP.forEach(function(c){ html+='<div class="copt top" data-v="'+c+'">'+c+'</div>'; });
+      html+='<div class="cdiv"></div>';
+      COUNTRIES_ALL.forEach(function(c){ if(COUNTRIES_TOP.indexOf(c)===-1) html+='<div class="copt" data-v="'+c+'">'+c+'</div>'; });
+    } else {
+      var hits=COUNTRIES.filter(function(c){ return c.toLowerCase().indexOf(filter)>-1; });
+      if(!hits.length){ html='<div class="cnone">'+(d.no_results||"No results")+'</div>'; }
+      else hits.forEach(function(c){ html+='<div class="copt" data-v="'+c+'">'+c+'</div>'; });
     }
-
-    function filterPayments() {
-      var country = countrySel.value;
-      // show/hide each method
-      payOpts.forEach(function (opt) {
-        opt.style.display = optAllowed(opt, country) ? '' : 'none';
+    list.innerHTML=html;
+    [].forEach.call(list.querySelectorAll(".copt"), function(o){
+      o.addEventListener("click", function(){
+        hidden.value=o.getAttribute("data-v");
+        label.textContent=hidden.value; label.classList.remove("ph");
+        box.classList.remove("open","err");
+        renderCityField(hidden.value);
       });
-      // hide a group header if it has no visible methods
-      payGroups.forEach(function (g) {
-        var anyVisible = false;
-        var el = g.nextElementSibling;
-        while (el && !el.classList.contains('pay-group')) {
-          if (el.classList.contains('pay-opt') && el.style.display !== 'none') anyVisible = true;
-          el = el.nextElementSibling;
-        }
-        g.style.display = anyVisible ? '' : 'none';
-      });
-      // if the selected method got hidden, pick the first visible one
-      var sel = payList.querySelector('.pay-opt.is-selected');
-      if (!sel || sel.style.display === 'none') {
-        var firstVisible = Array.prototype.find.call(payOpts, function (o) { return o.style.display !== 'none'; });
-        if (firstVisible) selectMethod(firstVisible);
-      }
-    }
-
-    countrySel.addEventListener('change', filterPayments);
-    filterPayments(); // run once for the default country
-
-    // ---- Validation + submit ----
-    var form = document.getElementById('checkoutForm');
-    function markInvalid(el, bad) { el.classList.toggle('invalid', bad); }
-
-    function validate() {
-      var ok = true;
-      // base required fields
-      var required = ['email','phone','fname','lname','address','city','zip','country','state'];
-      required.forEach(function (id) {
-        var el = document.getElementById(id);
-        var bad = !el.value.trim();
-        if (id === 'email') bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
-        markInvalid(el, bad);
-        if (bad) ok = false;
-      });
-      // Payment methods only need to be selected — no card/account details required.
-      return ok;
-    }
-
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!validate()) {
-        var first = document.querySelector('.invalid');
-        if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-      // demo order id
-      var id = '#BS-' + String(Math.abs(hashStr(document.getElementById('email').value + planName)) % 900000 + 100000);
-      document.getElementById('orderId').textContent = id;
-      document.getElementById('doneOverlay').classList.add('show');
-
-      // ---- Send the order data to Google Sheet ----
-      var method = document.querySelector('#payList .pay-opt.is-selected').getAttribute('data-method');
-      function fval(fid) { var el = document.getElementById(fid); return el ? el.value.trim() : ''; }
-      sendToSheet({
-        order_id: id,
-        name: (fval('fname') + ' ' + fval('lname')).trim(),
-        email: fval('email'),
-        phone: fval('phone'),
-        address: fval('address'),
-        apartment: fval('apt'),
-        city: fval('city'),
-        zip: fval('zip'),
-        state: fval('state'),
-        country: fval('country'),
-        payment_method: method,
-        plan: planName,
-        bottles: bottles,
-        subtotal: price,
-        discount: promoApplied,
-        total: Math.max(0, price - promoApplied),
-        currency: 'EUR',
-        page: location.href
-      });
-
-      // Meta Pixel: track the purchase conversion
-      if (window.fbq) {
-        fbq('track', 'Purchase', {
-          value: Math.max(0, price - promoApplied),
-          currency: 'EUR',
-          contents: [{ id: 'basestate-moringa', quantity: parseInt(bottles, 10) || 1 }],
-          content_type: 'product'
-        });
-      }
     });
+  }
+  function open(){ box.classList.add("open"); buildList(""); search.value=""; setTimeout(function(){search.focus();},30); }
+  function close(){ box.classList.remove("open"); }
 
-    // tiny deterministic hash so we don't need Math.random
-    function hashStr(s) { var h = 0; for (var i = 0; i < s.length; i++) { h = (h << 5) - h + s.charCodeAt(i); h |= 0; } return h; }
+  trigger.addEventListener("click", function(e){ e.stopPropagation(); box.classList.contains("open")?close():open(); });
+  search.addEventListener("input", function(){ buildList(search.value); });
+  search.addEventListener("click", function(e){ e.stopPropagation(); });
+  document.addEventListener("click", function(e){ if(!box.contains(e.target)) close(); });
+}
 
-    // clear invalid state on input
-    form.addEventListener('input', function (e) {
-      if (e.target.classList.contains('invalid')) e.target.classList.remove('invalid');
+/* ====== city field: searchable dropdown for EU countries, text input otherwise ====== */
+function renderCityField(country){
+  var d=I18N[curLang], wrap=document.getElementById("cityField");
+  if(!wrap) return;
+  var list = CITIES[country];
+  if(!list){
+    wrap.innerHTML = '<input class="inp" id="f_city" placeholder="'+d.city+'">';
+    return;
+  }
+  wrap.innerHTML =
+    '<div class="cselect" id="csel-city">'+
+      '<button type="button" class="inp cselect-trigger" id="cityTrigger"><span id="cityLabel" class="ph">'+d.city_select+'</span><span class="cse-arrow">▾</span></button>'+
+      '<div class="cselect-menu" id="cityMenu">'+
+        '<input type="text" class="cselect-search" id="citySearch" placeholder="'+d.city_search+'" autocomplete="off">'+
+        '<div class="cselect-list" id="cityList"></div>'+
+      '</div>'+
+      '<input type="hidden" id="f_city">'+
+    '</div>';
+
+  var box=document.getElementById("csel-city"),
+      trigger=document.getElementById("cityTrigger"),
+      label=document.getElementById("cityLabel"),
+      search=document.getElementById("citySearch"),
+      ul=document.getElementById("cityList"),
+      hidden=document.getElementById("f_city");
+
+  function build(filter){
+    filter=(filter||"").trim().toLowerCase();
+    var hits = filter ? list.filter(function(c){return c.toLowerCase().indexOf(filter)>-1;}) : list;
+    if(!hits.length){ ul.innerHTML='<div class="cnone">'+(d.no_results||"No results")+'</div>'; return; }
+    ul.innerHTML = hits.map(function(c){return '<div class="copt" data-v="'+c+'">'+c+'</div>';}).join("");
+    [].forEach.call(ul.querySelectorAll(".copt"), function(o){
+      o.addEventListener("click", function(){
+        hidden.value=o.getAttribute("data-v");
+        label.textContent=hidden.value; label.classList.remove("ph");
+        box.classList.remove("open","err");
+      });
     });
-  </script>
+  }
+  trigger.addEventListener("click", function(e){ e.stopPropagation();
+    var op=box.classList.toggle("open");
+    if(op){ build(""); search.value=""; setTimeout(function(){search.focus();},30); }
+  });
+  search.addEventListener("input", function(){ build(search.value); });
+  search.addEventListener("click", function(e){ e.stopPropagation(); });
+  document.addEventListener("click", function(e){ if(!box.contains(e.target)) box.classList.remove("open"); });
+}
+
+function pkgName(id){
+  var names = {
+    en:{"1":"Buy 1 Bottle","2":"Buy 2 Get 1 FREE","3":"Buy 3 Get 2 FREE"},
+    it:{"1":"Compra 1 Flacone","2":"Compra 2 Prendi 1 GRATIS","3":"Compra 3 Prendi 2 GRATIS"},
+    es:{"1":"Compra 1 Bote","2":"Compra 2 Llévate 1 GRATIS","3":"Compra 3 Llévate 2 GRATIS"},
+    fil:{"1":"Bumili ng 1 Bote","2":"Buy 2 Get 1 FREE","3":"Buy 3 Get 2 FREE"}
+  };
+  return (names[curLang]||names.en)[id];
+}
+
+function renderTotals(){
+  var d=I18N[curLang], t=totals();
+  var origLabel = d.orig_price || "Original price";
+  var pkgDiscLabel = d.pkg_disc || "Package discount";
+  var html = '';
+  if (t.was > t.sub) {
+    html += '<div class="totrow"><span>'+origLabel+'</span><span style="color:var(--muted)">'+money(t.was)+'</span></div>'+
+            '<div class="totrow"><span class="save">'+pkgDiscLabel+'</span><span class="save">−'+money(t.pkgDisc)+'</span></div>';
+  }
+  html += '<div class="totrow"><span>'+d.subtotal+'</span><span>'+money(t.sub)+'</span></div>'+
+    (t.disc>0 ? '<div class="totrow"><span class="save">'+d.paynow_disc+'</span><span class="save">−'+money(t.disc)+'</span></div>' : '')+
+    '<div class="totrow"><span>'+d.shipping+'</span><span>'+(t.ship>0?money(t.ship):'<b style="color:var(--ok)">'+d.free+'</b>')+'</span></div>'+
+    '<div class="totrow big"><span>'+d.total+'</span><span>'+money(t.total)+'</span></div>'+
+    '<div class="totrow" style="justify-content:flex-end;font-size:11px">'+d.incl+'</div>';
+  document.getElementById("totBox").innerHTML = html;
+  var vb=document.getElementById("vbadge");
+  if(vb) vb.classList.toggle("on", payMethod==="paynow");
+}
+
+function updateBtn(){
+  var d=I18N[curLang], t=totals();
+  var btn=document.getElementById("placeBtn");
+  var lbl = (payMethod==="paynow") ? d.place_paynow : d.place_cod;
+  btn.textContent = lbl + " · " + money(t.total);
+}
+
+var promoMsgShown=false;
+function showToastPromo(){
+  /* simple inline note; the 5% voucher is auto-applied via Pay Now */
+  var inp=document.getElementById("f_promo");
+  inp.value=""; inp.placeholder = (curLang==="it"?"Codice non valido":curLang==="es"?"Código no válido":curLang==="fil"?"Hindi valid na code":"Invalid code");
+}
+
+/* ====== submit → Google Sheet ====== */
+var REQUIRED = ["f_email","f_fname","f_lname","f_address","f_city","f_state","f_zip","f_phone"];
+function submitOrder(){
+  var d=I18N[curLang];
+  var ok=true;
+  REQUIRED.forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el) return;
+    var empty = !el.value.trim();
+    // hidden input (city combobox) → mark its .cselect wrapper instead
+    var target = (el.type==="hidden") ? el.closest(".cselect") : el;
+    if(target){ target.classList.toggle("err", empty); }
+    if(empty) ok=false;
+  });
+  // country (custom picker — no default, must choose)
+  var cbox=document.getElementById("cselect");
+  if(!document.getElementById("f_country").value.trim()){ if(cbox) cbox.classList.add("err"); ok=false; }
+  else if(cbox){ cbox.classList.remove("err"); }
+  if(!ok){ alert(d.err_required); return; }
+
+  var t=totals();
+  var cart=getCart();
+  var order = cart.map(function(i){ return pkgName(i.pkg)+" x"+i.qty; }).join(" | ");
+
+  var payload = {
+    time: new Date().toISOString(),
+    email: val("f_email"), firstName: val("f_fname"), lastName: val("f_lname"),
+    company: val("f_company"), address: val("f_address"), apartment: val("f_apt"),
+    city: val("f_city"), state: val("f_state"), zip: val("f_zip"),
+    country: val("f_country"), phone: val("f_phone"),
+    payment: payMethod==="paynow" ? "PAY NOW (Online)" : "COD",
+    order: order, bottles: t.bottles,
+    subtotal: t.sub, discount: t.disc, shipping: t.ship, total: t.total,
+    lang: curLang, page: location.href
+  };
+
+  var btn=document.getElementById("placeBtn");
+  btn.disabled=true; btn.textContent=d.sending;
+
+  // Meta Pixel — record the purchase/lead
+  if(window.fbq){
+    fbq('track','Purchase', {
+      value: t.total, currency:'EUR',
+      content_name:'BaseState Moringa Capsules', content_type:'product',
+      content_ids:['BS-MORINGA'], num_items:t.bottles,
+      contents:[{id:'BS-MORINGA', quantity:t.bottles}]
+    });
+    fbq('trackCustom','PaymentMethod', { method: payMethod==='paynow' ? 'PayNow' : 'COD' });
+  }
+
+  function done(){
+    localStorage.removeItem("herbalea_cart");
+    if(payMethod === "paynow"){
+      setTimeout(function() {
+        document.getElementById("loadingOverlay").classList.add("on");
+      }, 100);
+      return;
+    }
+    showSuccess(payload);
+  }
+
+  if(SHEET_ENDPOINT){
+    // Apps Script web apps accept simple POST; no-cors avoids CORS preflight issues.
+    var body=new URLSearchParams();
+    Object.keys(payload).forEach(function(k){ body.append(k, payload[k]); });
+    fetch(SHEET_ENDPOINT,{ method:"POST", mode:"no-cors", body:body })
+      .then(done).catch(function(){ done(); });
+  } else {
+    console.log("[HERBALÉA TEST MODE] Order payload (set SHEET_ENDPOINT to send to Google Sheet):", payload);
+    setTimeout(done, 600);
+  }
+}
+function val(id){ var e=document.getElementById(id); return e?e.value.trim():""; }
+
+function showSuccess(p){
+  var d=I18N[curLang];
+  var isPayNow = (p.payment||"").toUpperCase().indexOf("PAY NOW")>-1;
+  document.getElementById("okTitle").textContent = isPayNow ? d.ok_title_paynow : d.ok_title_cod;
+  document.getElementById("okMsg").textContent   = isPayNow ? d.ok_msg_paynow   : d.ok_msg_cod;
+  document.getElementById("okBox").innerHTML =
+    '<div><b>'+d.ord_label+':</b> '+p.order+'</div>'+
+    '<div><b>'+d.name_label+':</b> '+p.firstName+' '+p.lastName+'</div>'+
+    '<div><b>'+d.phone_label+':</b> '+p.phone+'</div>'+
+    '<div><b>'+d.pay_label+':</b> '+p.payment+'</div>'+
+    '<div><b>'+d.total_label+':</b> '+money(p.total)+'</div>';
+  document.getElementById("okOverlay").classList.add("on");
+}
+document.getElementById("okClose").addEventListener("click", function(){
+  document.getElementById("okOverlay").classList.remove("on");
+  window.location.href="index.html";
+});
+
+render();
+// Localize the redirect/loading popup to the active language
+(function(){
+  var d=I18N[curLang]||I18N.en;
+  var t=document.getElementById("loadingTitle"); if(t&&d.loading_title) t.textContent=d.loading_title;
+  var m=document.getElementById("loadingMsg");   if(m&&d.loading_msg)   m.textContent=d.loading_msg;
+  var c=document.getElementById("loadingNote");  if(c&&d.call_note)     c.textContent=d.call_note;
+  document.documentElement.lang = (curLang==="fil"?"tl":curLang);
+})();
+// Meta Pixel — funnel step
+if(window.fbq && getCart().length){
+  var _t=totals();
+  fbq('track','InitiateCheckout', {value:_t.total, currency:'EUR', num_items:_t.bottles, content_ids:['BS-MORINGA']});
+}
+</script>
 </body>
 </html>
